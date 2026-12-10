@@ -39,7 +39,7 @@ flowchart LR
 
 MCP is the protocol a conversation uses to ask the bridge to run a tool. The bridge changes mapped inputs in a copy of your workflow. ComfyUI renders and saves the images. The job ID lets the client retrieve an image even after the bridge reconnects.
 
-![An original color card displayed by the bridge inside ChatGPT](docs/chat-image-result.png)
+![An original color card displayed by the bridge inside ChatGPT](docs/chat-image-result2.png)
 
 ### First request
 
