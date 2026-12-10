@@ -19,6 +19,6 @@ jobs:
         with:
           python-version: "3.12"
           architecture: x64
-      - run: python -m pip --isolated install --require-hashes --only-binary=:all: -r requirements-win312.lock
+      - run: 'python -m pip --isolated install --require-hashes --only-binary=:all: -r requirements-win312.lock'
       - run: python -m pip check
       - run: python -m unittest discover -v
