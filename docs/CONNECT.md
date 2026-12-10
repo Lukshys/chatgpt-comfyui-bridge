@@ -17,20 +17,26 @@ Check [validation status](VALIDATION.md) before relying on a client in productio
 
 ![Illustration of the ChatGPT connection flow](connect-guide.svg)
 
-1. On the ChatGPT web app, open [Plugins](https://chatgpt.com/#settings/Connectors) in the same workspace. Select **+** and **Add custom MCP server**.
-2. Name the connection **ComfyUI Bridge**. Set **Connection** to **Tunnel**. Select your associated tunnel or paste the exact **Tunnel ID** from Setup. In Setup, **Connect → Show and copy hosted MCP URL** displays the corresponding OpenAI-managed transport URL for reference. For ChatGPT, use the ID in the **Tunnel** field.
+1. On the ChatGPT web app, open [Plugins](https://chatgpt.com/plugins) in the same workspace. Select **Add**, then **Add custom MCP server**.
+2. Name the connection **ComfyUI Bridge**. Under **Connection**, select **Tunnel**. Choose your associated tunnel if it appears, or paste the ID from **Bridge Setup → Connect → Copy Tunnel ID** into **Tunnel ID**.
 3. For this single-owner stdio setup, choose **No authentication** in the app's optional upstream authentication field. The private tunnel itself uses the scoped Platform runtime key and OpenAI's workspace and organization access controls. Use the tunnel only in a context restricted to people you trust with full use of this workflow. If your workspace requires additional OAuth, ask its admin. This bridge does not implement independent OAuth.
-4. Review the warning, confirm that you trust this server, and choose **Create as a plugin**. Install the new private plugin. If it was created in the wrong workspace, return to the correct workspace and check the tunnel association before retrying.
+4. Review the warning, select **I understand and want to continue**, and choose **Create as a plugin**. Review the connection notice and select **Connect ComfyUI Bridge**. If it was created in the wrong workspace, return to the correct workspace and check the tunnel association before retrying.
 5. Open a new Chat, enter **@**, and select your **ComfyUI Bridge** plugin. Confirm that the plugin has tools named `generate_image`, `generation_status`, `get_image` and `cancel_generation`. If the tool list is missing, keep the tunnel running and use the plugin's refresh action.
-6. Ask it to generate an image and wait for a generation ID. Ask it to check status and call `get_image` for image 1. Approve the generation action if ChatGPT prompts you. When a large original is shown as a preview, open the full original from Setup on your PC.
+6. Ask it to generate an image, poll the generation ID, and call `get_image` for image 1. Approve the action if ChatGPT prompts you. The image card shows the job ID and hash. For a preview or a client that shows only text, open the full original from Setup on your PC.
+
+![ChatGPT custom MCP setup showing Tunnel and No authentication with blank credential fields](chatgpt-tunnel-form.png)
+
+To load a bridge update, open **Settings → Plugins → ComfyUI Bridge → Refresh tools** while the private tunnel is running. For two separate images, ask for a separate `get_image` call for each job. If the client shows one card in the response, retrieve the other job by its ID in a new turn.
 
 If the **+** action or **Tunnel** option is missing, your client or workspace may lack access or have restrictions such as Lockdown. The supported alternative is local Codex. Do not expose ComfyUI to get around this restriction. The labels above come from the [current ChatGPT custom MCP guide](https://developers.openai.com/api/docs/guides/custom-mcp-server) and [Secure MCP Tunnel guide](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels). The diagram is an illustration.
 
 ## ChatGPT Work
 
-Create and install the same private plugin on the web using the steps above. Open Work in the same workspace. Start a new task and select the installed plugin using **@**. Ask it to generate one image, poll using its original job ID, and retrieve the result. If the plugin is unavailable in Work, review workspace settings and confirm it is enabled for that conversation. Hosted Work needs the private tunnel. The bridge's local Windows files are accessible only on the PC.
+Create and install the same private plugin on the web using the steps above. Choose **Work** on the ChatGPT home page in the same workspace. Start a new task and select the installed plugin using **@**. Ask it to generate one image, poll using its original job ID, and display the result. If the plugin is unavailable in Work, review workspace settings and confirm it is enabled for that conversation. Hosted Work needs the private tunnel. Open the saved original from the Windows PC.
 
 Acceptance means a Work conversation actually invoked the plugin and rendered or returned a result. Successful Chat setup alone does not establish Work compatibility. See [ChatGPT plugins](https://learn.chatgpt.com/docs/plugins) and [Work setup](https://learn.chatgpt.com/docs/get-started-with-work).
+
+![The bridge image card displayed in ChatGPT Work](work-image-result.png)
 
 ## Codex
 

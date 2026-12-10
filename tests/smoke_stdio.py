@@ -14,6 +14,7 @@ from mcp.client.stdio import stdio_client
 
 from comfy_bridge.comfy import Comfy
 from comfy_bridge.config import save_settings
+from comfy_bridge.server import IMAGE_VIEW
 from tests.config_fixture import RAW, settings
 
 
@@ -43,8 +44,14 @@ async def exercise(launcher, runtime, root, port, destination, check_cancel=Fals
         async with stdio_client(params, errlog=report) as (incoming, outgoing):
             async with ClientSession(incoming, outgoing) as client:
                 await client.initialize()
-                catalog = sorted(tool.name for tool in (await client.list_tools()).tools)
+                tools = (await client.list_tools()).tools
+                catalog = sorted(tool.name for tool in tools)
                 assert catalog == ["cancel_generation", "generate_image", "generation_status", "get_image"]
+                view_tool = next(tool for tool in tools if tool.name == "get_image")
+                assert view_tool.meta["ui"]["resourceUri"] == IMAGE_VIEW
+                view = (await client.read_resource(IMAGE_VIEW)).contents[0]
+                assert view.mimeType == "text/html;profile=mcp-app"
+                assert "ui/notifications/tool-result" in view.text
                 for label, seed in (("Sage and cream color card", 41), ("Indigo and copper color card", 64)):
                     result = await client.call_tool("generate_image", {"prompt": label, "seed": seed})
                     assert not result.isError, result
@@ -65,6 +72,7 @@ async def exercise(launcher, runtime, root, port, destination, check_cancel=Fals
                     path = root / "originals" / meta["original_file"]
                     disk_bytes = path.read_bytes()
                     assert disk_bytes == mcp_bytes
+                    assert base64.b64decode(result.meta["image"]["data"], validate=True) == disk_bytes
                     assert sha256(disk_bytes).hexdigest() == meta["original_sha256"]
                     assert (meta["width"], meta["height"], meta["delivery"]) == (64, 64, "original")
                     receipts.append({"generation_id": key, "original_sha256": meta["original_sha256"],

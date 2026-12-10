@@ -52,7 +52,7 @@ try {
     foreach ($name in $files) {
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination (Join-Path $app $name) -Force
     }
-    $modules = @('__init__.py','__main__.py','config.py','comfy.py','jobs.py','server.py','tunnel.py','wizard.py')
+    $modules = @('__init__.py','__main__.py','config.py','comfy.py','jobs.py','server.py','tunnel.py','wizard.py','image-result.html')
     foreach ($name in $modules) {
         $relative = "comfy_bridge\$name"
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot $relative) -Destination (Join-Path $app $relative) -Force

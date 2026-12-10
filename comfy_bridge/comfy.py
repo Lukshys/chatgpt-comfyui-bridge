@@ -55,8 +55,8 @@ class Comfy:
             raise BridgeError("ComfyUI returned an unexpected response. Check your ComfyUI version.")
         return parsed
 
-    def stats(self):
-        status = self.json("/system_stats")
+    def stats(self, timeout=5):
+        status = self.json("/system_stats", timeout=timeout)
         if not isinstance(status.get("system"), dict):
             raise BridgeError("The configured address did not respond as ComfyUI.")
 

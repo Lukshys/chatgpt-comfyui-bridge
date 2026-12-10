@@ -5,16 +5,21 @@ import base64
 import json
 import logging
 import os
+from pathlib import Path
 import sqlite3
 from typing import Annotated, Any
 
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
-from mcp.types import ImageContent, TextContent, ToolAnnotations
+from mcp.types import CallToolResult, ImageContent, TextContent, ToolAnnotations
 from pydantic import Field
 
 from .config import BridgeError, read_settings
 from .jobs import Bridge
+
+
+IMAGE_VIEW = "ui://comfyui-bridge/image-result-v1.html"
+IMAGE_VIEW_LIMIT = 3 * 1024 * 1024
 
 
 def make_server(root):
@@ -24,6 +29,12 @@ def make_server(root):
         "image index. Keep separate generations as separate IDs. Never report queued work as finished."
     ))
     operations = asyncio.Semaphore(4)
+
+    @server.resource(IMAGE_VIEW, mime_type="text/html;profile=mcp-app", meta={
+        "ui": {"csp": {"connectDomains": [], "resourceDomains": []}},
+    })
+    def image_view() -> str:
+        return Path(__file__).with_name("image-result.html").read_text(encoding="utf-8")
 
     def invoke(operation, *args):
         try:
@@ -59,15 +70,20 @@ def make_server(root):
 
     @server.tool(annotations=ToolAnnotations(
         readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False),
-        structured_output=False)
+        meta={"ui": {"resourceUri": IMAGE_VIEW}, "openai/outputTemplate": IMAGE_VIEW})
     async def get_image(generation_id: Annotated[str, Field(max_length=36)],
-                        image_index: Annotated[int, Field(ge=1, le=16, strict=True)] = 1):
+                        image_index: Annotated[int, Field(ge=1, le=16, strict=True)] = 1) -> CallToolResult:
         """Return one completed image and its SHA-256. Large originals are saved locally with an inline preview."""
         info, raw, mime = await call("result", generation_id, image_index)
         blocks = [TextContent(type="text", text=json.dumps(info))]
+        view_data = None
         if raw is not None:
-            blocks.append(ImageContent(type="image", data=base64.b64encode(raw).decode("ascii"), mimeType=mime))
-        return blocks
+            image = ImageContent(type="image", data=base64.b64encode(raw).decode("ascii"), mimeType=mime)
+            blocks.append(image)
+            # Keep both native content and view-only bytes inside the hosted tunnel's envelope limit.
+            if len(raw) <= IMAGE_VIEW_LIMIT:
+                view_data = {"image": image.model_dump(mode="json")}
+        return CallToolResult(content=blocks, structuredContent=info, _meta=view_data)
 
     @server.tool(annotations=ToolAnnotations(
         readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False))

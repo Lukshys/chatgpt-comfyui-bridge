@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="384" viewBox="0 0 1100 384" role="img" aria-labelledby="title desc">
+  <title id="title">ChatGPT and ComfyUI Bridge</title>
+  <desc id="desc">A teal and purple graphic depicting a conversation panel connected to a generated image.</desc>
+  <defs>
+    <linearGradient id="background" x2="1" y2="1">
+      <stop stop-color="#0a2630"/>
+      <stop offset="1" stop-color="#251943"/>
+    </linearGradient>
+    <linearGradient id="art" x2="1" y2="1">
+      <stop stop-color="#84f1cc"/>
+      <stop offset=".62" stop-color="#568be4"/>
+      <stop offset="1" stop-color="#d69bf8"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="1098" height="382" rx="29" fill="url(#background)" stroke="#4e5c79" stroke-width="2"/>
+  <path d="M684 155h83c22 0 36 17 36 37s14 37 36 37h36" fill="none" stroke="#86eacb" stroke-width="3" stroke-dasharray="6 8"/>
+  <rect x="617" y="91" width="157" height="107" rx="18" fill="#182944" stroke="#79a1bc" stroke-width="2"/>
+  <path d="M638 116h85m-85 19h106m-106 19h74" fill="none" stroke="#b6d4e5" stroke-width="6" stroke-linecap="round"/>
+  <rect x="849" y="149" width="168" height="150" rx="18" fill="#182944" stroke="#a4a0ce" stroke-width="2"/>
+  <rect x="866" y="166" width="134" height="115" rx="10" fill="url(#art)"/>
+  <circle cx="964" cy="199" r="15" fill="#f8e9c9"/>
+  <path d="M866 252l36-38 34 32 21-20 43 41v14H866z" fill="#293858" opacity=".78"/>
+  <g fill="#f4f7f8" font-family="system-ui, sans-serif">
+    <text x="57" y="140" font-size="46" font-weight="700">ChatGPT ↔ ComfyUI</text>
+    <text x="57" y="200" font-size="50" font-weight="700">Bridge</text>
+    <text x="58" y="269" font-size="23" fill="#bdeade">Your imagination. Your hardware. Your AI.</text>
+  </g>
+</svg>

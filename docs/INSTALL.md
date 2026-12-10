@@ -14,7 +14,7 @@ Extract the entire ZIP into a folder. Open that folder and double-click **Instal
 
 ## Step 3. Map the workflow
 
-1. Start ComfyUI. Leave the default local address if the ComfyUI browser is on port 8188. If it uses another local port, type that port in Setup. Use **Check ComfyUI**.
+1. Start ComfyUI. Select **Find local ComfyUI** to try the standard Desktop and portable ports, 8000 and 8188. For a different port, look at the local address in your ComfyUI browser and enter it in Setup as `http://127.0.0.1:PORT`. Select **Check ComfyUI** to confirm the address. Setup connects to the running installation without needing its program directory.
 2. Use **Browse for workflow** and select the API export.
 3. For **Image prompt**, choose the node and field you want the chat message to control. When the workflow has positive and negative text inputs, select the incoming prompt on the positive input. Use your node names from the ComfyUI canvas to resolve ties.
 4. For **Save Image outputs**, select the output that holds your finished image. Ctrl+click to select additional outputs. Preview nodes are temporary and unsupported.
@@ -25,7 +25,7 @@ Extract the entire ZIP into a folder. Open that folder and double-click **Instal
 
 ![Bridge Setup with a generic sample workflow and explicit input and output mappings](setup-window.png)
 
-The screenshot uses a disposable ComfyUI instance on port 18388. Most local setups use the default port 8188.
+The screenshot shows a disposable ComfyUI instance with a test port. Use the address of your running instance.
 
 ## Step 4. Connect a client
 

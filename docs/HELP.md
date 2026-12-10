@@ -11,6 +11,8 @@
 | Queue is full | Wait for an existing job. Use the matching ID to monitor it. Cancel a job only while it is queued. |
 | The submission outcome is unconfirmed | Ask for the same ID after checking that ComfyUI is running. An ambiguous submission is never automatically sent a second time. If the backend lost both queue and history, inspect the local ComfyUI output before deciding whether to create a new job. For a fresh isolated bridge profile after reviewing old jobs, see below. |
 | Image is shown as a small preview | Setup → Connect → Open saved originals. The bridge saves the original with a job-based filename and returns its SHA-256. |
+| The conversation shows one image card | Check that the jobs have different IDs. Ask for `get_image` for the other ID in a follow-up. Every retrieved original is saved locally. |
+| ChatGPT reports a hash but shows no image | With the tunnel running, use **Settings → Plugins → ComfyUI Bridge → Refresh tools**. Retrieve the job again. If that client still shows text alone, open the original from Bridge Setup. |
 | Image failed validation | The initial version accepts original PNG, JPEG and WebP under 28 MiB and 16 megapixels. It collects only standard Save Image outputs with the reserved job prefix. Keep your work available through the ComfyUI output directory. |
 
 ## What is local?

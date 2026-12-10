@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from tests.config_fixture import RAW
@@ -57,6 +58,14 @@ def exercise(launcher, port, picture):
             view = wizard.Wizard(window, root / "profile")
             view.address.set(f"http://127.0.0.1:{port}")
             view.check()
+            with patch.object(wizard, "Comfy") as endpoints:
+                offline = endpoints.return_value
+                offline.stats.side_effect = config.BridgeError("Synthetic offline endpoint")
+                reachable = SimpleNamespace(stats=lambda timeout: None)
+                endpoints.side_effect = [offline, reachable]
+                view.find_local_comfy()
+                assert view.address.get() == "http://127.0.0.1:8000"
+            view.address.set(f"http://127.0.0.1:{port}")
             with patch.object(wizard.filedialog, "askopenfilename", return_value=str(fixture)):
                 view.browse()
             try:
@@ -87,6 +96,7 @@ def exercise(launcher, port, picture):
                 view.status.set("Workflow saved. The prompt and Save Image mapping are ready.")
                 capture(window, picture)
             return {"selected_file_preserved": True, "refused_missing_mapping": True,
+                    "desktop_port_detection": "passed with synthetic endpoint responses",
                     "dependency_validation": True, "codex_command_generated": True,
                     "file_picker_exercised": "Setup callback with a disposable file selection"}
         finally:

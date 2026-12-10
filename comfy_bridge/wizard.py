@@ -22,7 +22,7 @@ FIELDS = (
     ("height", "Height (optional)"), ("batch_size", "Batch size (optional)"),
 )
 SKIP = "Keep workflow setting"
-PLUGINS = "https://chatgpt.com/#settings/Connectors"
+PLUGINS = "https://chatgpt.com/plugins"
 TUNNELS = "https://platform.openai.com/settings/organization/tunnels"
 DOWNLOAD = "https://github.com/openai/tunnel-client/releases/latest"
 
@@ -89,6 +89,7 @@ class Wizard:
         self.button(panel, "Validate and save", self.save, 10)
         self.button(panel, "Export instructions", lambda: webbrowser.open(
             "https://docs.comfy.org/development/comfyui-server/comms_routes"), 10, 1)
+        self.button(panel, "Find local ComfyUI", self.find_local_comfy, 10, 2)
 
     def build_tunnel(self, panel):
         notice = ("Optional for local Codex. For ChatGPT, create your own Secure MCP Tunnel, associate it with the intended "
@@ -119,7 +120,8 @@ class Wizard:
         self.button(panel, "Copy Tunnel ID", self.copy_id, 1, 1)
         self.button(panel, "Copy Codex command", self.copy_command, 2)
         self.button(panel, "Open saved originals", self.open_originals, 2, 1)
-        self.button(panel, "Show and copy hosted MCP URL", self.copy_hosted_url, 3)
+        self.button(panel, "ChatGPT connection help", lambda: webbrowser.open(
+            "https://developers.openai.com/api/docs/guides/secure-mcp-tunnels#connect-from-chatgpt"), 3)
 
     def safe(self, action):
         try:
@@ -174,6 +176,23 @@ class Wizard:
     def check(self):
         Comfy(self.address.get().strip()).stats()
         self.status.set("ComfyUI is responding on this computer.")
+
+    def find_local_comfy(self):
+        running = []
+        for port in (8188, 8000):
+            address = f"http://127.0.0.1:{port}"
+            try:
+                Comfy(address).stats(timeout=1.2)
+            except BridgeError:
+                continue
+            running.append(address)
+        if len(running) == 1:
+            self.address.set(running[0])
+            self.status.set("Found ComfyUI at " + running[0] + ". Select your workflow to continue.")
+        elif running:
+            self.status.set("Both standard ports respond. Enter the address of the ComfyUI you want to use.")
+        else:
+            self.status.set("Start ComfyUI, or enter its browser port and select Check ComfyUI.")
 
     def save(self):
         if self.graph is None or not self.trusted.get():
@@ -277,12 +296,6 @@ class Wizard:
     def copy_id(self):
         _, tunnel_id = load_tunnel(self.root)
         self.clipboard(tunnel_id, "Tunnel ID")
-
-    def copy_hosted_url(self):
-        _, tunnel_id = load_tunnel(self.root)
-        url = f"https://api.openai.com/v1/mcp/{tunnel_id}"
-        self.clipboard(url, "Hosted MCP URL")
-        self.status.set(f"Copied {url}. In ChatGPT choose Tunnel and use the Tunnel ID.")
 
     def copy_command(self):
         read_settings(self.root)

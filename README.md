@@ -1,10 +1,19 @@
 # ChatGPT ↔ ComfyUI Bridge
 
+![ChatGPT and ComfyUI Bridge](docs/bridge-banner.svg)
+
 **Your imagination. Your hardware. Your AI.**
 
 Use a workflow from your own ComfyUI installation in an MCP client. Keep ComfyUI on your Windows PC. Choose the workflow and its prompt field once in Setup, then ask for images in a conversation.
 
-> Release candidate. The Windows installer and local MCP protocol have been exercised against a disposable ComfyUI instance. See [compatibility and test results](docs/VALIDATION.md) before connecting a client.
+> Release candidate. See [compatibility and test results](docs/VALIDATION.md) for the Windows, Chat, Work, and Codex checks.
+
+## What you can do
+
+- Use the ComfyUI workflow and models you already have. Bridge Setup guides you through choosing the prompt input and image outputs.
+- Start renders in ChatGPT Chat, ChatGPT Work, or local Codex. ComfyUI runs the workflow on your PC.
+- Keep multiple jobs distinct. Every render gets its own ID, and each retrieved original is saved with its SHA-256.
+- View results inside ChatGPT using the built-in image card. Open saved originals on your PC at any time.
 
 ## Get started
 
@@ -28,7 +37,9 @@ flowchart LR
     Server --> Originals["Bridge originals folder"]
 ```
 
-The bridge changes mapped inputs in a copy of the graph. ComfyUI runs the graph and saves images. Clients retain a unique job ID even if they disconnect between submission and retrieval. The finished image is returned inline when it fits. Setup can open the saved original when the client receives a smaller preview.
+MCP is the protocol a conversation uses to ask the bridge to run a tool. The bridge changes mapped inputs in a copy of your workflow. ComfyUI renders and saves the images. The job ID lets the client retrieve an image even after the bridge reconnects.
+
+![An original color card displayed by the bridge inside ChatGPT](docs/chat-image-result.png)
 
 ### First request
 
@@ -38,7 +49,7 @@ The bridge changes mapped inputs in a copy of the graph. ComfyUI runs the graph 
 
 > Use ComfyUI Bridge to submit two separate generations. Make one image of a red bicycle beside a brick wall, and a second image of a yellow bicycle on a tree-lined path. Keep both generation IDs and retrieve image 1 from each completed job.
 
-The bridge uses one queue for its clients and caps the combined active queue at three during admission. A retry key refers to the same request. Keep it after a connection loss. An original saved on disk can be recalled without rerendering.
+The bridge uses one queue for its clients and caps the combined active queue at three during admission. A retry key refers to the same request. Keep it after a connection loss. If the conversation shows one image card, ask for the other job by ID in a follow-up.
 
 ## Requirements and boundaries
 
@@ -50,3 +61,7 @@ The bridge uses one queue for its clients and caps the combined active queue at 
 ## Project status
 
 See [the changelog](CHANGELOG.md), [contribution guide](CONTRIBUTING.md), [third-party notices](THIRD-PARTY.md), [licence proposal](LICENSE-PROPOSAL.md), and [funding setup](docs/FUNDING.md). Distribution terms are pending owner approval for this candidate.
+
+## Support the project
+
+You can help with a bug report, a workflow compatibility example, or an optional tip. The bridge is fully usable without donations. [Ko-fi](https://ko-fi.com/lukshys) · [Buy Me a Coffee](https://buymeacoffee.com/lukshys)
