@@ -1,0 +1,28 @@
+name: Report a bug
+description: Report a reproducible problem with setup, rendering, or a client.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For vulnerabilities, use the repository's Security policy. Remove credentials, tunnel IDs, personal paths, and private workflows from your report.
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Include your bridge, Windows, Python, and ComfyUI versions, plus the client and mode.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps and expected behaviour
+      description: Describe how to reproduce the problem using a generic workflow.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Actual behaviour
+      description: Include the exact short error with private information removed.
+    validations:
+      required: true

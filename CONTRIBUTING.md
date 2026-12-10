@@ -8,4 +8,4 @@ Open an issue for compatibility questions using a minimal generic workflow. Use 
 
 ## Prepare a source release
 
-Review the committed files and entire Git history for secrets and private data. Run the Windows checks and the disposable integration test. From a clean checkout, run `python scripts/package.py <existing-output-directory>` with a destination outside the repository. The script archives the reviewed commit, verifies every file against Git, and writes a SHA-256 manifest. Test the extracted ZIP before publishing it. An approved licence belongs in the root of the repository before public distribution.
+Review the committed files and entire Git history for secrets and private data. Run the Windows checks and the disposable integration test. From a clean checkout, run `python scripts/package.py <existing-output-directory>` with a destination outside the repository. The script archives the reviewed commit, verifies every file against Git, and writes a SHA-256 manifest. Test the extracted ZIP before publishing it and include the [MIT licence](LICENSE) in distributions.

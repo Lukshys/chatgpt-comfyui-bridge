@@ -19,7 +19,7 @@ Use a workflow from your own ComfyUI installation in an MCP client. Keep ComfyUI
 
 1. Start your existing ComfyUI installation. Open a workflow that already generates an image, then choose **Workflow → Export (API)**. Save the JSON file.
 2. Install [Python 3.12 for Windows x64](https://www.python.org/downloads/windows/) with the **Python launcher** and **Tcl/Tk**. Skip this if you have it.
-3. Extract the bridge ZIP and run **Install.cmd** as your normal Windows user. Use **Browse for workflow** in Setup. Pick the text field and each **Save Image** output you want. Select **Validate and save**.
+3. Download the Windows ZIP from [Releases](https://github.com/Lukshys/chatgpt-comfyui-bridge/releases). Extract it and run **Install.cmd** as your normal Windows user. Use **Browse for workflow** in Setup. Pick the text field and each **Save Image** output you want. Select **Validate and save**.
 4. Pick your client. For ChatGPT, set up your [private Secure MCP Tunnel](docs/CONNECT.md#chatgpt-chat) first. For local Codex, use **Copy Codex command** in Setup.
 5. Ask your client to use **ComfyUI Bridge** to generate one image. Keep the generation ID. Ask for status and retrieve the original when it completes.
 
@@ -60,7 +60,7 @@ The bridge uses one queue for its clients and caps the combined active queue at 
 
 ## Project status
 
-See [the changelog](CHANGELOG.md), [contribution guide](CONTRIBUTING.md), [third-party notices](THIRD-PARTY.md), [licence proposal](LICENSE-PROPOSAL.md), and [funding setup](docs/FUNDING.md). Distribution terms are pending owner approval for this candidate.
+The bridge is released under the [MIT licence](LICENSE). See the [changelog](CHANGELOG.md), [contribution guide](CONTRIBUTING.md), [third-party notices](THIRD-PARTY.md), and [funding setup](docs/FUNDING.md).
 
 ## Support the project
 
