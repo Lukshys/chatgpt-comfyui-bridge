@@ -43,7 +43,7 @@ MCP is the protocol a conversation uses to ask the bridge to run a tool. The bri
 
 ### First request
 
-> Use the ComfyUI Bridge to make a photograph of a plain ceramic bowl on blue linen in soft daylight. Check the job until it completes, then retrieve image 1. Tell me the generation ID.
+> Use ComfyUI Bridge to generate a realistic photograph of a red apple in soft natural daylight. Wait for the generation to complete, then retrieve image 1 and display it in ChatGPT.
 
 ### Separate images
 
