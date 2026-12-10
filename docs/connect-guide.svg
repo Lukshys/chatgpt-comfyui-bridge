@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="345" role="img" aria-labelledby="title desc">
+  <title id="title">Private ChatGPT connection walkthrough</title>
+  <desc id="desc">An illustrated flow from Platform Tunnels to a private plugin installed in ChatGPT.</desc>
+  <rect width="880" height="345" rx="24" fill="#111e30"/>
+  <g font-family="Segoe UI,Arial">
+    <text x="32" y="56" fill="#f3f7fb" font-size="28">Connect your private tunnel</text>
+    <rect x="32" y="83" width="236" height="212" rx="14" fill="#1e314a"/>
+    <rect x="292" y="83" width="266" height="212" rx="14" fill="#1e314a"/>
+    <rect x="582" y="83" width="266" height="212" rx="14" fill="#1e314a"/>
+    <g fill="#9ce5d7" font-size="22" font-weight="bold">
+      <text x="51" y="126">Platform</text><text x="311" y="126">Bridge Setup</text><text x="601" y="126">ChatGPT Plugins</text>
+    </g>
+    <g fill="#edf4fa" font-size="16">
+      <text x="51" y="165">Create a private tunnel.</text><text x="51" y="193">Associate its workspace.</text><text x="51" y="221">Get a scoped runtime key.</text>
+      <text x="311" y="165">Choose tunnel-client.exe.</text><text x="311" y="193">Paste Tunnel ID and key.</text><text x="311" y="221">Start and wait for Ready.</text>
+      <text x="601" y="165">+ → Add custom MCP server</text><text x="601" y="193">Connection → Tunnel</text><text x="601" y="221">Install, then mention it with @.</text>
+    </g>
+    <text x="32" y="326" fill="#a9bbd0" font-size="13">Illustration · menu availability depends on your account and workspace.</text>
+  </g>
+</svg>

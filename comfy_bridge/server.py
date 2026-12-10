@@ -1,0 +1,86 @@
+"""MCP tools over stdio. There is no public bridge HTTP listener."""
+
+import asyncio
+import base64
+import json
+import logging
+import os
+import sqlite3
+from typing import Annotated, Any
+
+from mcp.server.fastmcp import FastMCP
+from mcp.server.fastmcp.exceptions import ToolError
+from mcp.types import ImageContent, TextContent, ToolAnnotations
+from pydantic import Field
+
+from .config import BridgeError, read_settings
+from .jobs import Bridge
+
+
+def make_server(root):
+    server = FastMCP("ComfyUI Bridge", log_level="ERROR", instructions=(
+        "Generate images on the owner's ComfyUI. Generation returns a job ID before images are ready. "
+        "Poll generation_status using that same ID. Read each completed image by job ID and one-based "
+        "image index. Keep separate generations as separate IDs. Never report queued work as finished."
+    ))
+    operations = asyncio.Semaphore(4)
+
+    def invoke(operation, *args):
+        try:
+            settings, graph = read_settings(root)
+            return getattr(Bridge(root, settings, graph), operation)(*args)
+        except BridgeError as error:
+            raise ToolError(str(error)) from None
+        except (OSError, sqlite3.Error, ValueError, TypeError, KeyError):
+            raise ToolError("The local bridge could not read its state. Open Setup and check ComfyUI.") from None
+
+    async def call(operation, *args):
+        async with operations:
+            return await asyncio.to_thread(invoke, operation, *args)
+
+    @server.tool(annotations=ToolAnnotations(
+        readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False))
+    async def generate_image(
+        prompt: Annotated[str, Field(min_length=1, max_length=4000)],
+        negative_prompt: Annotated[str | None, Field(max_length=4000)] = None,
+        seed: Annotated[int | None, Field(ge=0, le=2**63 - 1, strict=True)] = None,
+        width: Annotated[int | None, Field(ge=64, le=2048, strict=True)] = None,
+        height: Annotated[int | None, Field(ge=64, le=2048, strict=True)] = None,
+        batch_size: Annotated[int | None, Field(ge=1, le=4, strict=True)] = None,
+        retry_key: Annotated[str | None, Field(max_length=36)] = None,
+    ) -> dict[str, Any]:
+        """Submit one generation. Supply optional fields only if mapped. For a repeat after uncertainty, reuse its retry key."""
+        return await call("generate", prompt, negative_prompt, seed, width, height, batch_size, retry_key)
+
+    @server.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=False))
+    async def generation_status(generation_id: Annotated[str, Field(max_length=36)]) -> dict[str, Any]:
+        """Check one existing generation without submitting another. Wait between status checks."""
+        return await call("status", generation_id)
+
+    @server.tool(annotations=ToolAnnotations(
+        readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False),
+        structured_output=False)
+    async def get_image(generation_id: Annotated[str, Field(max_length=36)],
+                        image_index: Annotated[int, Field(ge=1, le=16, strict=True)] = 1):
+        """Return one completed image and its SHA-256. Large originals are saved locally with an inline preview."""
+        info, raw, mime = await call("result", generation_id, image_index)
+        blocks = [TextContent(type="text", text=json.dumps(info))]
+        if raw is not None:
+            blocks.append(ImageContent(type="image", data=base64.b64encode(raw).decode("ascii"), mimeType=mime))
+        return blocks
+
+    @server.tool(annotations=ToolAnnotations(
+        readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False))
+    async def cancel_generation(generation_id: Annotated[str, Field(max_length=36)]) -> dict[str, Any]:
+        """Cancel only this job while it is waiting in the queue. Running renders and other jobs are left alone."""
+        return await call("cancel", generation_id)
+
+    return server
+
+
+def serve(root):
+    # The official tunnel may pass its environment down to its stdio child.
+    for name in ("CONTROL_PLANE_API_KEY", "OPENAI_API_KEY"):
+        os.environ.pop(name, None)
+    logging.disable(logging.CRITICAL)
+    make_server(root).run(transport="stdio")

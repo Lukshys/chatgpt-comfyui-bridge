@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="300" viewBox="0 0 920 300" role="img" aria-labelledby="title desc">
+  <title id="title">Set up your ComfyUI workflow</title>
+  <desc id="desc">Diagram showing three steps: Export API JSON, map the input and output, then validate and save.</desc>
+  <rect width="920" height="300" rx="24" fill="#111e30"/>
+  <text x="30" y="57" fill="#f0f5fa" font-size="28" font-family="Segoe UI,Arial">From workflow to first image</text>
+  <g fill="#1e314a">
+    <rect x="30" y="88" width="270" height="166" rx="14"/>
+    <rect x="325" y="88" width="270" height="166" rx="14"/>
+    <rect x="620" y="88" width="270" height="166" rx="14"/>
+  </g>
+  <g font-family="Segoe UI,Arial" fill="#9ce5d7" font-size="21" font-weight="bold">
+    <text x="49" y="126">1 · Export from ComfyUI</text>
+    <text x="344" y="126">2 · Choose the fields</text>
+    <text x="639" y="126">3 · Save your choices</text>
+  </g>
+  <g font-family="Segoe UI,Arial" fill="#e6eef8" font-size="16">
+    <text x="49" y="161">Run the workflow first.</text><text x="49" y="188">Workflow → Export (API)</text><text x="49" y="215">locates the server-ready JSON.</text>
+    <text x="344" y="161">Browse for the JSON.</text><text x="344" y="188">Select your Image prompt</text><text x="344" y="215">and Save Image nodes.</text>
+    <text x="639" y="161">Review the workflow trust box.</text><text x="639" y="188">Select Validate and save.</text><text x="639" y="215">Then open the Connect tab.</text>
+  </g>
+</svg>
