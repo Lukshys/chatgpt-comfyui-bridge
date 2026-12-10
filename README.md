@@ -10,10 +10,13 @@ Use a workflow from your own ComfyUI installation in an MCP client. Keep ComfyUI
 
 ## What you can do
 
-- Use the ComfyUI workflow and models you already have. Bridge Setup guides you through choosing the prompt input and image outputs.
-- Start renders in ChatGPT Chat, ChatGPT Work, or local Codex. ComfyUI runs the workflow on your PC.
-- Keep multiple jobs distinct. Every render gets its own ID, and each retrieved original is saved with its SHA-256.
-- View results inside ChatGPT using the built-in image card. Open saved originals on your PC at any time.
+1. Use your own ComfyUI workflows and models. Keep the workflows, models, and custom nodes you already have. Bridge Setup guides you through selecting the prompt input and image outputs.
+Generate images directly from ChatGPT. Request images in ChatGPT Chat, ChatGPT Work, or local Codex. Your Windows PC runs the generation through your own ComfyUI installation.
+2. Generate from your phone, too. Use the ChatGPT mobile app on Android or iPhone, where the connected bridge is available, to request images while your Windows PC does the rendering. No ComfyUI installation or GPU is needed on your phone.
+3. Keep multiple generations organised. Each render receives a unique job ID, allowing you to track separate requests, check their progress, and retrieve completed images. Retrieved originals are saved with SHA-256 verification.
+4. View your images inside ChatGPT. See generated results directly in the conversation using the built-in image viewer, whether you're using a supported desktop, web, or mobile client. Your original images remain accessible on your PC.
+
+Generate on your PC. Create from your phone.
 
 ## Get started
 
