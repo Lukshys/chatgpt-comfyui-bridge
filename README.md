@@ -11,10 +11,10 @@ Use a workflow from your own ComfyUI installation in an MCP client. Keep ComfyUI
 ## What you can do
 
 1. Use your own ComfyUI workflows and models. Keep the workflows, models, and custom nodes you already have. Bridge Setup guides you through selecting the prompt input and image outputs.
-Generate images directly from ChatGPT. Request images in ChatGPT Chat, ChatGPT Work, or local Codex. Your Windows PC runs the generation through your own ComfyUI installation.
-2. Generate from your phone, too. Use the ChatGPT mobile app on Android or iPhone, where the connected bridge is available, to request images while your Windows PC does the rendering. No ComfyUI installation or GPU is needed on your phone.
-3. Keep multiple generations organised. Each render receives a unique job ID, allowing you to track separate requests, check their progress, and retrieve completed images. Retrieved originals are saved with SHA-256 verification.
-4. View your images inside ChatGPT. See generated results directly in the conversation using the built-in image viewer, whether you're using a supported desktop, web, or mobile client. Your original images remain accessible on your PC.
+2. Generate images directly from ChatGPT. Request images in ChatGPT Chat, ChatGPT Work, or local Codex. Your Windows PC runs the generation through your own ComfyUI installation.
+3. Generate from your phone, too. Use the ChatGPT mobile app on Android or iPhone, where the connected bridge is available, to request images while your Windows PC does the rendering. No ComfyUI installation or GPU is needed on your phone.
+4. Queue up to three independent prompts in one call. Each render receives a unique job ID, allowing you to track separate requests, check their progress, and retrieve completed images. Retrieved originals are saved with SHA-256 verification.
+5. View your images inside ChatGPT. See generated results directly in the conversation using the built-in image viewer, whether you're using a supported desktop, web, or mobile client. Your original images remain accessible on your PC.
 
 Generate on your PC. Create from your phone.
 
@@ -42,17 +42,21 @@ flowchart LR
 
 MCP is the protocol a conversation uses to ask the bridge to run a tool. The bridge changes mapped inputs in a copy of your workflow. ComfyUI renders and saves the images. The job ID lets the client retrieve an image even after the bridge reconnects.
 
-![An original color card displayed by the bridge inside ChatGPT](docs/chat-image-result2.png)
+![A test image returned by the bridge with its generation ID and hash](docs/chat-image-result.png)
 
 ### First request
 
 > Use ComfyUI Bridge to generate a realistic photograph of a red apple in soft natural daylight. Wait for the generation to complete, then retrieve image 1 and display it in ChatGPT.
 
-### Separate images
+### Queue three separate images
 
-> Use ComfyUI Bridge to submit two separate generations. Make one image of a red bicycle beside a brick wall, and a second image of a yellow bicycle on a tree-lined path. Keep both generation IDs and retrieve image 1 from each completed job.
+> Use ComfyUI Bridge to queue three separate images in one call. Make a red bike beside a brick wall, a yellow bike on a tree-lined path and a blue bike by the sea. Keep all three IDs and retrieve each image when ready.
 
-The bridge uses one queue for its clients and caps the combined active queue at three during admission. A retry key refers to the same request. Keep it after a connection loss. If the conversation shows one image card, ask for the other job by ID in a follow-up.
+The new `generate_images` tool takes one to three prompts. The bridge checks the running and waiting jobs in ComfyUI and reserves space for the whole request before sending it. If only two slots are free, a three-prompt request submits nothing. ComfyUI controls when each render runs.
+
+Keep the top-level retry key and the original prompt order. Repeating the same call with that key retrieves the existing jobs. If a render fails, check its ID before requesting a replacement. If your client shows one image card, retrieve the other jobs by ID in separate turns.
+
+Already installed? Close the bridge and tunnel, run **Install.cmd** from the new ZIP, restart the connection and refresh the tools. See [the upgrade guide](docs/INSTALL.md#repair-or-make-a-change).
 
 ## Requirements and boundaries
 

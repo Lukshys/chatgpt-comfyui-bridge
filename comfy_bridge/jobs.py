@@ -8,7 +8,7 @@ import json
 import secrets
 import sqlite3
 import time
-from uuid import UUID, uuid4
+from uuid import UUID, uuid4, uuid5
 
 from PIL import Image, UnidentifiedImageError
 
@@ -56,29 +56,47 @@ class JobStore:
         db.row_factory = sqlite3.Row
         return closing(db)
 
-    def reserve(self, idem, signature, address, outputs, active_external):
+    def existing(self, requests):
+        with self.open() as db:
+            return self._existing(db, requests)
+
+    @staticmethod
+    def _existing(db, requests):
+        rows = []
+        for idem, signature in requests:
+            row = db.execute("SELECT * FROM jobs WHERE idem=?", (idem,)).fetchone()
+            if row is not None:
+                if row["request_hash"] != signature:
+                    raise BridgeError("This retry key is already bound to different generation settings.")
+                rows.append(dict(row))
+        if rows and len(rows) != len(requests):
+            raise BridgeError("The saved request is incomplete. Check the local job database before retrying.")
+        return rows
+
+    def reserve(self, requests, address, outputs, active_external):
         with self.open() as db:
             db.execute("BEGIN IMMEDIATE")
-            old = db.execute("SELECT * FROM jobs WHERE idem=?", (idem,)).fetchone()
-            if old is not None:
-                if old["request_hash"] != signature:
-                    raise BridgeError("This retry key is already bound to different generation settings.")
-                return dict(old), False
-            if db.execute("SELECT COUNT(*) FROM jobs").fetchone()[0] >= JOB_LIMIT:
+            existing = self._existing(db, requests)
+            if existing:
+                return existing, False
+            if db.execute("SELECT COUNT(*) FROM jobs").fetchone()[0] + len(requests) > JOB_LIMIT:
                 raise BridgeError("The local job database reached its limit. Back it up before making a fresh profile.")
             states = list(ACTIVE)
             placeholders = ",".join("?" for _ in states)
             locally_active = db.execute(
                 f"SELECT id, upstream FROM jobs WHERE state IN ({placeholders})", states).fetchall()
             reservations = {row["upstream"] or row["id"] for row in locally_active}
-            if len(reservations | active_external) >= LIMIT:
-                raise BridgeError("The image queue is full. Wait for an existing job before submitting another.")
-            new_id = str(uuid4())
-            db.execute("INSERT INTO jobs VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                       (new_id, idem, signature, None, "submitting", time.time(), address,
-                        json.dumps(outputs), None, None))
+            if len(reservations | active_external) + len(requests) > LIMIT:
+                raise BridgeError("The image queue is full. Wait for enough slots before submitting this request.")
+            ids = []
+            for idem, signature in requests:
+                new_id = str(uuid4())
+                db.execute("INSERT INTO jobs VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                           (new_id, idem, signature, None, "submitting", time.time(), address,
+                            json.dumps(outputs), None, None))
+                ids.append(new_id)
             db.commit()
-            return self.get(new_id), True
+            return [self.get(job_id) for job_id in ids], True
 
     def get(self, job_id):
         with self.open() as db:
@@ -91,11 +109,6 @@ class JobStore:
         with self.open() as db:
             return [row[0] for row in db.execute(
                 "SELECT id FROM jobs WHERE state IN ('submitting','unconfirmed','queued','running')").fetchall()]
-
-    def find_retry(self, idem):
-        with self.open() as db:
-            row = db.execute("SELECT * FROM jobs WHERE idem=?", (idem,)).fetchone()
-        return dict(row) if row is not None else None
 
     def update(self, row, state, detail=None, upstream=None, images=None):
         with self.open() as db:
@@ -154,21 +167,47 @@ class Bridge:
                  batch_size=None, retry_key=None):
         key = str(uuid4()) if retry_key is None else uid(retry_key)
         values = (prompt, negative_prompt, seed, width, height, batch_size)
-        graph = self._graph("pending", *values)
         signature = hashlib.sha256(json.dumps((self.settings, values), sort_keys=True).encode()).hexdigest()
-        existing = self.store.find_retry(key)
-        if existing is not None:
-            if existing["request_hash"] != signature:
-                raise BridgeError("This retry key is already bound to different generation settings.")
-            return self.status(existing["id"])
+        return self._generate([(key, signature)], [values])[0]
+
+    def generate_many(self, prompts, retry_key=None):
+        if not isinstance(prompts, list) or not 1 <= len(prompts) <= LIMIT:
+            raise BridgeError("Supply one to three prompts in order.")
+        key = str(uuid4()) if retry_key is None else uid(retry_key)
+        prompts = [clean_text(prompt, "prompt") for prompt in prompts]
+        batch_size = 1 if "batch_size" in self.settings["fields"] else None
+        values = [(prompt, None, None, None, None, batch_size) for prompt in prompts]
+        # Bind every slot to the entire ordered request, including duplicate prompts.
+        requests = []
+        for index in range(len(prompts)):
+            idem = key if index == 0 else str(uuid5(UUID(key), f"image:{index}"))
+            data = ("generate_images", self.settings, prompts, index)
+            requests.append((idem, hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()))
+        jobs = self._generate(requests, values)
+        for job in jobs:
+            job.pop("retry_key")
+        return {"retry_key": key, "jobs": jobs}
+
+    def _generate(self, requests, values):
+        graphs = [self._graph("pending", *args) for args in values]
+        existing = self.store.existing(requests)
+        if existing:
+            return [self.status(row["id"]) for row in existing]
         for recent in self.store.active():
             self._status(recent)
         queues = self.comfy.queue()
-        occupied = {item[1] for items in queues.values() for item in items
-                    if isinstance(item, list) and len(item) >= 2 and isinstance(item[1], str)}
-        row, created = self.store.reserve(key, signature, self.comfy.address, self.settings["outputs"], occupied)
+        occupied = set()
+        for items in (queues["queue_running"], queues["queue_pending"]):
+            for item in items:
+                if not isinstance(item, list) or len(item) < 2 or not isinstance(item[1], str) or not item[1].strip():
+                    raise BridgeError("ComfyUI did not return a verifiable queue.")
+                occupied.add(item[1])
+        rows, created = self.store.reserve(requests, self.comfy.address, self.settings["outputs"], occupied)
         if not created:
-            return self.status(row["id"])
+            return [self.status(row["id"]) for row in rows]
+        return [self._submit(row, graph) for row, graph in zip(rows, graphs, strict=True)]
+
+    def _submit(self, row, graph):
         job_id = row["id"]
         for output in self.settings["outputs"]:
             graph[output]["inputs"]["filename_prefix"] = f"{OUTPUT_PREFIX}/{job_id}"

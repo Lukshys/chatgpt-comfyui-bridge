@@ -46,22 +46,27 @@ async def exercise(launcher, runtime, root, port, destination, check_cancel=Fals
                 await client.initialize()
                 tools = (await client.list_tools()).tools
                 catalog = sorted(tool.name for tool in tools)
-                assert catalog == ["cancel_generation", "generate_image", "generation_status", "get_image"]
+                assert catalog == ["cancel_generation", "generate_image", "generate_images", "generation_status", "get_image"]
                 view_tool = next(tool for tool in tools if tool.name == "get_image")
                 assert view_tool.meta["ui"]["resourceUri"] == IMAGE_VIEW
                 view = (await client.read_resource(IMAGE_VIEW)).contents[0]
                 assert view.mimeType == "text/html;profile=mcp-app"
                 assert "ui/notifications/tool-result" in view.text
-                for label, seed in (("Sage and cream color card", 41), ("Indigo and copper color card", 64)):
-                    result = await client.call_tool("generate_image", {"prompt": label, "seed": seed})
-                    assert not result.isError, result
-                    first.append(result.structuredContent)
-                assert first[0]["generation_id"] != first[1]["generation_id"]
+                prompts = ["Sage and cream color card", "Indigo and copper color card", "Blue and silver card"]
+                result = await client.call_tool("generate_images", {"prompts": prompts})
+                assert not result.isError, result
+                first = result.structuredContent["jobs"]
+                retry_key = result.structuredContent["retry_key"]
+                ids = [job["generation_id"] for job in first]
+                assert len(set(ids)) == 3
         # The first MCP process exited. Start a second client using the same durable profile.
         receipts = []
         async with stdio_client(params, errlog=report) as (incoming, outgoing):
             async with ClientSession(incoming, outgoing) as client:
                 await client.initialize()
+                replay = await client.call_tool("generate_images", {"prompts": prompts, "retry_key": retry_key})
+                assert not replay.isError, replay
+                assert [job["generation_id"] for job in replay.structuredContent["jobs"]] == ids
                 for submission in first:
                     key = submission["generation_id"]
                     seen = [submission["status"], *await wait_for(client, key, "completed")]
@@ -93,7 +98,7 @@ async def exercise(launcher, runtime, root, port, destination, check_cancel=Fals
                     await wait_for(client, queued_id, "cancelled")
                     cancellation = {"queued_job": queued_id, "status": "cancelled",
                                     "other_running_job": holder_id, "other_job_status": "completed"}
-        assert receipts[0]["original_sha256"] != receipts[1]["original_sha256"]
+        assert len({job["original_sha256"] for job in receipts}) == 3
     return {"tool_catalog": catalog, "reconnected_with_same_job_ids": True,
             "workflow_snapshot_unchanged": (root / f"workflow-{config['workflow_sha256']}.json").read_bytes() == RAW,
             "render": "ComfyUI CPU deterministic color-card fixture; no model",

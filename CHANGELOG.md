@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0rc2
+
+- Added `generate_images` for one to three ordered prompts with individual generation IDs and a shared retry key.
+- Reserve all requested slots in one transaction. Reject the whole request when capacity is insufficient or queue data is invalid.
+- Added retry, concurrency, capacity and validation tests. The stdio smoke test now checks three originals across a reconnect.
+- Replaced account-specific setup screenshots with generic illustrations.
+
 ## 0.1.0rc1
 
 - Local ComfyUI bridge with an owner-mapped API-format workflow and preserved original JSON.

@@ -1,5 +1,13 @@
 # Validation and compatibility
 
+## Version 0.1.0rc2
+
+The Windows Python 3.12 suite passed 13 tests. A disposable ComfyUI 0.47.3 CPU fixture received three independent prompts over MCP stdio. A second client replayed the request with the same key and received the same three IDs. All three originals matched their MCP and image card bytes and SHA-256 hashes. Targeted cancellation passed while another job completed.
+
+The hosted checks below describe the earlier release. The new tool has been tested locally over stdio.
+
+## Version 0.1.0rc1
+
 | Check | Status |
 | --- | --- |
 | Windows x64, Python 3.12 per-user installation | Passed in a clean bridge profile using a new virtual environment and hash-verified wheels. The test used an existing Windows host and exercised installation without administrator privileges. |
@@ -34,4 +42,4 @@ python -m tests.smoke_stdio --port 18388 --check-cancel --output .\smoke.json
 python -m tests.setup_smoke --port 18388 --installed-app '<temporary-bridge-profile>\app'
 ```
 
-The first command records generation IDs, original hashes, observed states and queue cancellation. The setup test uses the installed program. For hosted acceptance, follow the [client guide](CONNECT.md). In each authorized client, discover all four tools, submit one job, poll until it completes and retrieve the correct original. Submit two separate jobs and verify each returned image against its local SHA-256. Confirm that an unassociated workspace cannot use the private connection before widening access.
+The first command records generation IDs, original hashes, observed states and queue cancellation. The setup test uses the installed program. For hosted acceptance, follow the [client guide](CONNECT.md). In each authorized client, discover all five tools, submit one job, poll until it completes and retrieve the correct original. Submit three prompts using `generate_images` and verify each returned image against its local SHA-256. Confirm that an unassociated workspace cannot use the private connection before widening access.

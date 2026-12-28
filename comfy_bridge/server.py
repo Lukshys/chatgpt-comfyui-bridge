@@ -15,7 +15,7 @@ from mcp.types import CallToolResult, ImageContent, TextContent, ToolAnnotations
 from pydantic import Field
 
 from .config import BridgeError, read_settings
-from .jobs import Bridge
+from .jobs import Bridge, LIMIT
 
 
 IMAGE_VIEW = "ui://comfyui-bridge/image-result-v1.html"
@@ -24,6 +24,7 @@ IMAGE_VIEW_LIMIT = 3 * 1024 * 1024
 
 def make_server(root):
     server = FastMCP("ComfyUI Bridge", log_level="ERROR", instructions=(
+        "Use generate_images for up to three independent prompts in one call. "
         "Generate images on the owner's ComfyUI. Generation returns a job ID before images are ready. "
         "Poll generation_status using that same ID. Read each completed image by job ID and one-based "
         "image index. Keep separate generations as separate IDs. Never report queued work as finished."
@@ -62,6 +63,17 @@ def make_server(root):
     ) -> dict[str, Any]:
         """Submit one generation. Supply optional fields only if mapped. For a repeat after uncertainty, reuse its retry key."""
         return await call("generate", prompt, negative_prompt, seed, width, height, batch_size, retry_key)
+
+    @server.tool(annotations=ToolAnnotations(
+        readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False))
+    async def generate_images(
+        prompts: Annotated[list[Annotated[str, Field(min_length=1, max_length=4000)]],
+                           Field(min_length=1, max_length=LIMIT)],
+        retry_key: Annotated[str | None, Field(max_length=36)] = None,
+    ) -> dict[str, Any]:
+        """Queue one to three independent prompts together. Keep every ID in order. Retry the entire
+        ordered list with the same top-level retry key after uncertainty. Poll each job separately."""
+        return await call("generate_many", prompts, retry_key)
 
     @server.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=False))
     async def generation_status(generation_id: Annotated[str, Field(max_length=36)]) -> dict[str, Any]:

@@ -21,10 +21,8 @@ Check [validation status](VALIDATION.md) before relying on a client in productio
 2. Name the connection **ComfyUI Bridge**. Under **Connection**, select **Tunnel**. Choose your associated tunnel if it appears, or paste the ID from **Bridge Setup → Connect → Copy Tunnel ID** into **Tunnel ID**.
 3. For this single-owner stdio setup, choose **No authentication** in the app's optional upstream authentication field. The private tunnel itself uses the scoped Platform runtime key and OpenAI's workspace and organization access controls. Use the tunnel only in a context restricted to people you trust with full use of this workflow. If your workspace requires additional OAuth, ask its admin. This bridge does not implement independent OAuth.
 4. Review the warning, select **I understand and want to continue**, and choose **Create as a plugin**. Review the connection notice and select **Connect ComfyUI Bridge**. If it was created in the wrong workspace, return to the correct workspace and check the tunnel association before retrying.
-5. Open a new Chat, enter **@**, and select your **ComfyUI Bridge** plugin. Confirm that the plugin has tools named `generate_image`, `generation_status`, `get_image` and `cancel_generation`. If the tool list is missing, keep the tunnel running and use the plugin's refresh action.
+5. Open a new Chat, enter **@**, and select your **ComfyUI Bridge** plugin. Confirm that the plugin has tools named `generate_image`, `generate_images`, `generation_status`, `get_image` and `cancel_generation`. If the tool list is missing, keep the tunnel running and use the plugin's refresh action.
 6. Ask it to generate an image, poll the generation ID, and call `get_image` for image 1. Approve the action if ChatGPT prompts you. The image card shows the job ID and hash. For a preview or a client that shows only text, open the full original from Setup on your PC.
-
-![ChatGPT custom MCP setup showing Tunnel and No authentication with blank credential fields](chatgpt-tunnel-form.png)
 
 To load a bridge update, open **Settings → Plugins → ComfyUI Bridge → Refresh tools** while the private tunnel is running. For two separate images, ask for a separate `get_image` call for each job. If the client shows one card in the response, retrieve the other job by its ID in a new turn.
 
@@ -49,6 +47,14 @@ For the IDE extension, use its MCP server settings and add a **STDIO** server wi
 | Tool | What you give it | What comes back |
 | --- | --- | --- |
 | `generate_image` | Prompt and optional mapped image settings. Use the same retry key after an uncertain response. | Generation ID, retry key, and queue state. |
+| `generate_images` | An ordered `prompts` list of one to three strings and an optional UUID `retry_key`. | A top-level retry key and ordered `jobs` with separate generation IDs and states. |
 | `generation_status` | Generation ID. | A current state and, when completed, the number of images. |
 | `get_image` | Generation ID and optional one-based image number. | Native image content where supported, original filename and SHA-256. |
 | `cancel_generation` | Generation ID. | Cancellation result for that job if it was still queued. |
+
+
+### Independent prompts
+
+For example, call `generate_images` with `{"prompts":["A red kite","A blue kite","A green kite"]}`. Poll each returned `generation_id` with `generation_status`, then use `get_image` for each completed job. The bridge sets a mapped batch size to one per prompt and uses a fresh seed when mapped. Unmapped inputs keep their workflow values. To set specific overrides or request several images from a single prompt, use `generate_image`.
+
+The queue check covers the entire list. ComfyUI receives separate submissions, so individual jobs can fail independently. After a lost response, repeat the same list with the same top-level retry key. For a client that needs to retry even when the first response never arrived, supply your own UUID on the first call.

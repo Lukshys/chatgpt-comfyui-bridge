@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor
 import copy
 import io
 import json
@@ -72,6 +73,76 @@ class CoreTests(unittest.TestCase):
         restarted.comfy = self.upstream
         self.assertEqual(restarted.status(ids[1])["status"], "queued")
         self.assertEqual(len(set(ids)), 3)
+
+    def test_group_capacity_is_reserved_before_any_submission(self):
+        self.upstream.queue.return_value["queue_running"] = [[0, "external"]]
+        with self.assertRaisesRegex(BridgeError, "queue is full"):
+            self.bridge.generate_many(["one", "two", "three"])
+        self.assertEqual(self.bridge.store.active(), [])
+        self.upstream.submit.assert_not_called()
+        self.upstream.queue.return_value["queue_running"] = [[0, None]]
+        with self.assertRaisesRegex(BridgeError, "verifiable"):
+            self.bridge.generate_many(["one"])
+        self.upstream.submit.assert_not_called()
+
+    def test_group_retries_preserve_order_and_uncertain_ids(self):
+        prompts = ["first", "second", "first"]
+        key = str(uuid4())
+
+        def submit(job, graph, outputs):
+            if graph["1"]["inputs"]["text"] == "second":
+                raise Offline("timeout")
+            return {"prompt_id": job}
+
+        self.upstream.submit.side_effect = submit
+        result = self.bridge.generate_many(prompts, key)
+        self.assertEqual([j["status"] for j in result["jobs"]], ["queued", "unconfirmed", "queued"])
+        ids = [j["generation_id"] for j in result["jobs"]]
+        self.assertEqual(len(set(ids)), 3)
+        self.assertEqual([c.args[1]["1"]["inputs"]["text"] for c in self.upstream.submit.call_args_list], prompts)
+        restart = Bridge(self.root, self.settings, GRAPH)
+        restart.comfy = self.upstream
+        self.upstream.queue.side_effect = Offline("offline")
+        again = restart.generate_many(prompts, key)
+        self.assertEqual([j["generation_id"] for j in again["jobs"]], ids)
+        for changed in (prompts[:2], ["second", "first", "first"]):
+            with self.assertRaisesRegex(BridgeError, "different"):
+                restart.generate_many(changed, key)
+        self.assertEqual(self.upstream.submit.call_count, 3)
+
+    def test_group_validation_before_reservation(self):
+        for prompts in ([], ["one", "  "], ["one"] * 4, ["one", None], "one"):
+            with self.subTest(prompts=prompts), self.assertRaises(BridgeError):
+                self.bridge.generate_many(prompts)
+        self.assertEqual(self.bridge.store.active(), [])
+        self.upstream.submit.assert_not_called()
+
+    def test_competing_clients_cannot_split_a_group(self):
+        other = Bridge(self.root, self.settings, GRAPH)
+        other.comfy = self.upstream
+
+        def submit(bridge):
+            try:
+                return bridge.generate_many(["one", "two"])
+            except BridgeError as error:
+                self.assertIn("queue is full", str(error))
+                return None
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(submit, [self.bridge, other]))
+        self.assertEqual(sum(r is not None for r in results), 1)
+        self.assertEqual(self.upstream.submit.call_count, 2)
+
+    def test_group_uses_one_image_when_batch_is_mapped(self):
+        graph = copy.deepcopy(GRAPH)
+        graph["1"]["inputs"]["batch_size"] = 4
+        self.settings["fields"]["batch_size"] = ["1", "batch_size"]
+        self.bridge = Bridge(self.root, self.settings, graph)
+        self.bridge.comfy = self.upstream
+        self.bridge.generate_many(["one", "two"])
+        self.bridge.generate("three", batch_size=3)
+        self.assertEqual([c.args[1]["1"]["inputs"]["batch_size"] for c in self.upstream.submit.call_args_list],
+                         [1, 1, 3])
 
     def test_local_workflow_stays_unchanged_and_outputs_are_bound(self):
         first = self.bridge.generate("line one\nline two", seed=15)
